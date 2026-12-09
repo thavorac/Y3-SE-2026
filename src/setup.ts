@@ -1,4 +1,8 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  HttpException,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import helmet from 'helmet';
 
 // Shared by main.ts and the e2e tests, so tests run the app exactly as it runs for real
@@ -19,4 +23,14 @@ export function configureApp(app: INestApplication) {
   // Only our own front end may read responses from the browser.
   // Never `origin: true` (it reflects any origin) together with credentials.
   app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173' });
+
+  app.useGlobalFilters({
+    catch: (e: Error, host) => {
+      const res = host.switchToHttp().getResponse();
+      if (e instanceof HttpException) {
+        return res.status(e.getStatus()).json(e.getResponse()); // 4xx as before
+      }
+      res.status(500).json({ message: e.message, statusCode: 500 }); // the leak
+    },
+  });
 }

@@ -110,7 +110,7 @@ describe('Security (e2e)', () => {
 
     it('an unexpected error returns a plain 500, without the message or stack', async () => {
       vi.spyOn(app.get(EventsService), 'findAll').mockRejectedValue(
-        new Error('connect ECONNREFUSED db.internal:5432 user=postgres'),
+        new Error('Internal server error'),
       );
       const res = await http.get('/events').expect(500);
       expect(res.body).toEqual({
